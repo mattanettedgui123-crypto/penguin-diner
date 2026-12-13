@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>דיינר הפינגווינים — Penguin Diner</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app-shell">
+    <!-- Top RTL HUD Bar -->
+    <header id="hud-bar" class="hud-bar">
+      <div class="hud-group">
+        <span id="hud-mode-badge" class="mode-badge">מצב קריירה</span>
+        <span id="hud-difficulty-badge" class="diff-pill diff-normal">קושי: רגיל</span>
+        <div class="hud-stat">
+          <span class="hud-label">שלב</span>
+          <strong id="hud-day-wave">יום 1</strong>
+        </div>
+        <div id="hud-timer-wrap" class="hud-stat">
+          <span class="hud-label">שעון משמרת</span>
+          <strong id="hud-timer">01:35</strong>
+        </div>
+        <div id="hud-goal-wrap" class="hud-stat">
+          <span class="hud-label">יעד יומי</span>
+          <strong id="hud-goal">$0 / $160</strong>
+        </div>
+        <div id="hud-hearts-wrap" class="hud-stat hidden">
+          <span class="hud-label">לבבות / זמן</span>
+          <strong id="hud-hearts">❤️❤️❤️ (00:00)</strong>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-stat cash-stat">
+          <span class="hud-label">ארנק זמין</span>
+          <strong id="hud-cash">$0</strong>
+        </div>
+        <div class="hud-stat score-stat">
+          <span class="hud-label">סה״כ הרווחת</span>
+          <strong id="hud-total-score">$0</strong>
+        </div>
+        <div class="hud-stat combo-stat">
+          <span class="hud-label">קומבו</span>
+          <strong id="hud-combo">x1</strong>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-quick-buy-hud" type="button" class="hud-btn accent hidden" title="שדרוג מהיר (U)">
+          ⚡ שדרוגים (U)
+        </button>
+        <button id="btn-toggle-keycaps" type="button" class="hud-btn active" title="הצג/הסתר תגיות מקשים על הזירה">
+          ⌨️ מקשים
+        </button>
+        <button id="btn-help" type="button" class="hud-btn" title="מדריך קיצורי מקלדת (H)">
+          ❔ עזרה (H)
+        </button>
+        <button id="btn-mute" type="button" class="hud-btn" title="השתק / הפעל סאונד (M)">
+          🔊 סאונד
+        </button>
+        <button id="btn-pause" type="button" class="hud-btn" title="השהה משחק (P / רווח)">
+          ⏸ השהה
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 16:9 Responsive Ice Rink Stage -->
+    <main class="stage-container">
+      <div class="canvas-aspect-box">
+        <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+        <!-- Non-stopping Quick-Buy Upgrade Side Drawer (Endless Mode) -->
+        <aside id="quick-buy-overlay" class="quick-buy-drawer hidden" aria-label="שדרוגים מהירים">
+          <div class="qb-header">
+            <div>
+              <h3>⚡ שדרוג מהיר</h3>
+              <span class="qb-sub">לחץ 1–5 לקנייה (או Shift+1..5 בזמן משחק)</span>
+            </div>
+            <button id="btn-close-quick-buy" type="button" class="icon-close">✕</button>
+          </div>
+          <div class="qb-wallet-bar">
+            ארנק זמין לקנייה: <strong id="quick-buy-wallet">$0</strong>
+            <small>(הניקוד הכולל לא נפגע מקניות!)</small>
+          </div>
+          <div id="quick-buy-items" class="qb-items-list"></div>
+        </aside>
+      </div>
+    </main>
+
+    <!-- Bottom Hebrew Tutorial / Hint Strip -->
+    <footer class="hint-footer">
+      <span id="tutorial-banner">
+        ברוכים הבאים לדיינר הפינגווינים! הושיבו לקוחות בשולחנות פנויים (1–6), קחו הזמנות, אספו מנות (Q/W/E/R) ושרשרו פעולות לקומבו!
+      </span>
+    </footer>
+  </div>
+
+  <!-- 1. MAIN MENU MODAL -->
+  <section id="modal-main-menu" class="modal-backdrop">
+    <div class="modal-card menu-card">
+      <div class="menu-logo">🐧⛸️</div>
+      <h1>דיינר הפינגווינים</h1>
+      <p class="menu-tagline">ניהול מסעדה על הקרח • החלקה מהירה, קומבואים ושדרוגים!</p>
+
+      <div class="difficulty-panel">
+        <span class="difficulty-title">🎚️ רמת קושי</span>
+        <div id="difficulty-selector" class="difficulty-selector" role="group" aria-label="בחירת רמת קושי">
+          <button type="button" class="diff-opt diff-easy" data-difficulty="EASY" aria-pressed="false">
+            <strong>😌 רגוע</strong>
+            <small>סבלנות ארוכה • 4 לבבות</small>
+          </button>
+          <button type="button" class="diff-opt diff-normal active" data-difficulty="NORMAL" aria-pressed="true">
+            <strong>🙂 רגיל</strong>
+            <small>מאוזן • 3 לבבות</small>
+          </button>
+          <button type="button" class="diff-opt diff-hard" data-difficulty="HARD" aria-pressed="false">
+            <strong>🔥 שף עצבני</strong>
+            <small>מאתגר • 2 לבבות • +20% רווח</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="mode-cards-grid">
+        <div class="mode-box">
+          <h3>🏆 מצב קריירה</h3>
+          <p>משמרות יומיות עם יעד הכנסות, שעת עומס מותחת בסוף היום וחנות שדרוגים קבועה.</p>
+          <button id="btn-continue-career" type="button" class="primary-btn gold hidden">
+            ▶ המשך קריירה
+          </button>
+          <button id="btn-new-career" type="button" class="primary-btn">
+            ✨ משחק קריירה חדש
+          </button>
+        </div>
+
+        <div class="mode-box endless-box">
+          <h3>🔥 מצב אתגר אינסופי</h3>
+          <p>ללא שעון עצר! מתחילים עם 2–4 לבבות (לפי רמת הקושי), קושי מתגבר בהדרגה ושדרוגים מהירים תוך כדי תנועה.</p>
+          <button id="btn-start-endless" type="button" class="primary-btn cyan">
+            🚀 התחל אתגר אינסופי
+          </button>
+        </div>
+      </div>
+
+      <div class="menu-secondary-row">
+        <button id="btn-open-leaderboard-menu" type="button" class="secondary-btn">
+          🏅 לוח שיאים מקומי
+        </button>
+        <button id="btn-open-help-menu" type="button" class="secondary-btn">
+          ⌨️ קיצורי מקלדת ואיך משחקים
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. PAUSE MODAL -->
+  <section id="modal-pause" class="modal-backdrop hidden">
+    <div class="modal-card narrow-card">
+      <h2>⏸ המשחק מושהה</h2>
+      <p>קח נשימה קרירה על הקרחון.</p>
+      <div class="stack-buttons">
+        <button id="btn-resume" type="button" class="primary-btn">▶ המשך משחק (רווח / P)</button>
+        <button id="btn-restart-day" type="button" class="secondary-btn">🔄 התחל משמרת מחדש</button>
+        <button id="btn-quit-menu" type="button" class="secondary-btn danger">🏠 חזרה לתפריט הראשי</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. CAREER END-OF-DAY SUMMARY MODAL -->
+  <section id="modal-day-summary" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h2 id="summary-title">סיכום משמרת</h2>
+      <p id="summary-subtitle" class="modal-sub"></p>
+
+      <div class="stats-grid">
+        <div class="stat-tile">
+          <span>הכנסות היום</span>
+          <strong id="summary-day-earned" class="text-green">$0</strong>
+        </div>
+        <div class="stat-tile">
+          <span>יעד יומי</span>
+          <strong id="summary-day-goal">$160</strong>
+        </div>
+        <div class="stat-tile">
+          <span>יתרה בארנק לשדרוגים</span>
+          <strong id="summary-wallet" class="text-cyan">$0</strong>
+        </div>
+        <div class="stat-tile">
+          <span>לקוחות ששורתו</span>
+          <strong id="summary-served">0</strong>
+        </div>
+        <div class="stat-tile">
+          <span>שיא קומבו</span>
+          <strong id="summary-combo" class="text-gold">x1</strong>
+        </div>
+      </div>
+
+      <div class="modal-footer-btns">
+        <button id="btn-summary-open-shop" type="button" class="primary-btn gold">
+          🛒 לחנות השדרוגים
+        </button>
+        <button id="btn-summary-next-day" type="button" class="primary-btn">
+          ▶ ליום הבא
+        </button>
+        <button id="btn-summary-retry-day" type="button" class="primary-btn hidden">
+          🔄 נסה שוב את היום
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. UPGRADE SHOP MODAL (BETWEEN CAREER DAYS) -->
+  <section id="modal-shop" class="modal-backdrop hidden">
+    <div class="modal-card wide-card">
+      <div class="shop-top-row">
+        <div>
+          <h2>🛒 חנות שדרוגי הקרחון</h2>
+          <p class="modal-sub">אפשר ללחוץ גם על מקשים <strong>1–5</strong> לרכישה מהירה (קנייה אינה מקטינה את הניקוד המצטבר!)</p>
+        </div>
+        <div class="wallet-pill">
+          ארנק זמין: <strong id="shop-wallet-amount">$0</strong>
+        </div>
+      </div>
+
+      <div id="shop-items-container" class="shop-grid"></div>
+
+      <div class="modal-footer-btns">
+        <button id="btn-shop-continue" type="button" class="primary-btn">
+          ▶ התחל את היום הבא!
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. ENDLESS MODE GAME OVER & TOP-10 NICKNAME PROMPT -->
+  <section id="modal-endless-over" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h2>💔 המשמרת האינסופית הסתיימה!</h2>
+      <p class="modal-sub">הלבבות נגמרו — הנה הסיכום המרשים שלך:</p>
+
+      <div class="stats-grid">
+        <div class="stat-tile">
+          <span>סה״כ כסף שהרווחת</span>
+          <strong id="endless-total-earned" class="text-green">$0</strong>
+        </div>
+        <div class="stat-tile">
+          <span>זמן הישרדות</span>
+          <strong id="endless-time-survived">00:00</strong>
+        </div>
+        <div class="stat-tile">
+          <span>לקוחות ששורתו</span>
+          <strong id="endless-served-count">0</strong>
+        </div>
+        <div class="stat-tile">
+          <span>שיא קומבו</span>
+          <strong id="endless-best-combo" class="text-gold">x1</strong>
+        </div>
+      </div>
+
+      <div id="nickname-form-wrap" class="nickname-box">
+        <h4>🏅 נכנסת לטבלת 10 השיאים! הכנס כינוי:</h4>
+        <div class="nickname-row">
+          <input
+            id="nickname-input"
+            type="text"
+            maxlength="18"
+            placeholder="למשל: פני המחליקה"
+            autocomplete="off"
+          />
+          <button id="btn-save-endless-score" type="button" class="primary-btn gold">
+            שמור שיא
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-footer-btns">
+        <button id="btn-play-endless-again" type="button" class="primary-btn cyan">
+          🔄 שחק שוב
+        </button>
+        <button id="btn-endless-to-leaderboard" type="button" class="secondary-btn">
+          🏅 לוח שיאים
+        </button>
+        <button id="btn-endless-to-menu" type="button" class="secondary-btn">
+          🏠 תפריט ראשי
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. LOCAL LEADERBOARD MODAL -->
+  <section id="modal-leaderboard" class="modal-backdrop hidden">
+    <div class="modal-card wide-card">
+      <div class="shop-top-row">
+        <h2>🏅 לוח שיאים מקומי (Top 10)</h2>
+        <div class="tab-pills">
+          <button id="tab-lb-endless" type="button" class="tab-btn active">אתגר אינסופי</button>
+          <button id="tab-lb-career" type="button" class="tab-btn">מצב קריירה</button>
+        </div>
+      </div>
+
+      <div id="leaderboard-table-wrap" class="lb-wrap"></div>
+
+      <div class="modal-footer-btns">
+        <button id="btn-close-leaderboard" type="button" class="primary-btn">סגור</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. KEYBOARD SHORTCUT CHEAT SHEET & GAMEPLAY GUIDE -->
+  <section id="modal-help" class="modal-backdrop hidden">
+    <div class="modal-card wide-card">
+      <h2>⌨️ קיצורי מקלדת ומדריך מהיר</h2>
+      <p class="modal-sub">כל קיצורי המקלדת מבוססים על מיקום המקשים הפיזי — עובדים באופן זהה בעברית ובאנגלית!</p>
+
+      <div class="help-two-col">
+        <div class="help-panel">
+          <h3>בקרת מקלדת מהירה</h3>
+          <ul class="shortcut-list">
+            <li><kbd>1</kbd> – <kbd>6</kbd> <span>פעולה חכמה בשולחנות 1–6 (הושבה מיידית / הזמנה / הגשה / איסוף טיפ)</span></li>
+            <li><kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd> <span>איסוף מנה מוכנה מעמדות המטבח 1–4</span></li>
+            <li><kbd>T</kbd> <span>זריקת מנה מיותרת מהמגש לפח האשפה</span></li>
+            <li><kbd>Backspace</kbd> <span>ניקוי תור הפעולות של המלצר</span></li>
+            <li><kbd>Space</kbd> / <kbd>P</kbd> <span>השהיה / המשך משחק</span></li>
+            <li><kbd>U</kbd> <span>פתיחת חלונית שדרוג מהיר במצב אינסופי (ואז <kbd>1</kbd>–<kbd>5</kbd> לקנייה)</span></li>
+            <li><kbd>Shift</kbd> + <kbd>1</kbd>–<kbd>5</kbd> <span>קניית שדרוג מיידית תוך כדי החלקה במצב אינסופי!</span></li>
+            <li><kbd>M</kbd> / <kbd>H</kbd> <span>השתקת סאונד (<kbd>M</kbd>) / פתיחת מדריך זה (<kbd>H</kbd>)</span></li>
+          </ul>
+        </div>
+
+        <div class="help-panel">
+          <h3>טיפים לשיאי ניקוד</h3>
+          <ul class="tips-list">
+            <li><strong>תור פעולות חכם (עד 5):</strong> לחץ על מספר יעדים ברצף והפינגווין יחליק ביניהם אוטומטית.</li>
+            <li><strong>שרשור קומבו (עד x3):</strong> בצע פעולות זהות ברצף — למשל אסוף 3 טיפים בזה אחר זה לקבלת בונוס כספי אדיר!</li>
+            <li><strong>סוגי לקוחות:</strong> <em>VIP</em> (צילינדר ומונוקל זהוב) חסר סבלנות אך משלם טיפ כפול; <em>מבקר מסעדות</em> (כומתה, משקפיים ופנקס) מעניק בונוס +$40 ומעלה סבלנות לכל המסעדה אם מוגש מהר!</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="modal-footer-btns">
+        <button id="btn-close-help" type="button" class="primary-btn">הבנתי, בואו נחליק!</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Zero-Build Modular Scripts (file:// safe, ordered by dependency) -->
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/pathfinding.js"></script>
+  <script defer src="js/shop.js"></script>
+  <script defer src="js/leaderboard.js"></script>
+  <script defer src="js/customers.js"></script>
+  <script defer src="js/waiter.js"></script>
+  <script defer src="js/renderer.js"></script>
+  <script defer src="js/game.js"></script>
+  <script defer src="tests/verify_logic.js"></script>
+</body>
+</html>
